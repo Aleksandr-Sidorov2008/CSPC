@@ -5,7 +5,11 @@ dependencies:
   - python=3.11
   - numpy
   - pandas
-  - pytest
-  - matplotlib
   - scipy
+  - matplotlib
+  - scikit-learn=1.9.1
+  - pytest
   - snakemake
+  - pip
+  - pip:
+    - ucimlrepo

@@ -185,3 +185,52 @@ We investigated the relationship between patient age and maximum heart rate (`th
 #### Bonus: Categorical Unpredictability
 - **Method:** Computed proportions and Shannon entropy for the categorical `target` column of the heart dataset.
 - **Result:** Class proportions: 0 ($54.1\%$), 1 ($18.2\%$), 2 ($11.9\%$), 3 ($11.6\%$), 4 ($4.3\%$). Shannon Entropy = $1.8459$ bits, quantifying the distribution balance and unpredictability across disease classes.
+
+## Practical Work 4 (PW4): Concrete Compressive Strength Analysis
+
+### Overview
+This repository contains the implementation and analysis for Practical Work 4, focusing on the **Concrete Compressive Strength dataset** (UCI ID: 165). The workflow covers data preprocessing, exploratory analysis, linear and polynomial regression, classification (KNN and Decision Trees), rigorous metric evaluation, feature importance analysis, and physics-informed feature engineering.
+
+---
+
+### Part A: Summary of Findings & Results
+
+#### A1–A4. Data Cleaning & Linear Regression
+* **Dataset Size:** 1,005 instances after removing duplicates (out of 1,030 original rows).
+* **Linear Regression Performance:** 
+  * Train RMSE: $10.0018 \text{ MPa}$ | Test RMSE: $11.1913 \text{ MPa}$
+  * Train $R^2$: $0.6099$ | Test $R^2$: $0.5802$
+* **Observation:** Residuals vs. Age plot reveals a clear non-linear trend (model overestimates at early ages and underestimates near 28 days), proving that simple linear regression is insufficient.
+
+#### A5. Polynomial Regression ($d \in \{1, 2, 3, 4\}$)
+| Degree ($d$) | Features ($p$) | Train RMSE | Test RMSE | Train $R^2$ | Train Adj. $R^2$ | Test $R^2$ |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **1** | 8 | 10.0018 | 11.1913 | 0.6099 | 0.6059 | 0.5802 |
+| **2** | 44 | 6.9892 | 8.3080 | 0.8095 | 0.7984 | 0.7686 |
+| **3** | 164 | 4.3961 | 5.9515 | 0.9246 | 0.9053 | 0.8813 |
+| **4** | 494 | 2.3339 | 39.4096 | 0.9788 | 0.9448 | -4.2061 |
+
+* **Key Takeaway:** Degree 3 provides the best balance. Degree 4 ($p = 494$) approaches the number of training samples ($n = 804$), leading to catastrophic overfitting where Test $R^2$ drops into a deep negative value. Adjusted $R^2$ penalizes complexity on the training set but cannot guarantee test generalization.
+
+#### A6. Classification: KNN & Decision Trees
+* **Target Definition:** Binary classification based on whether concrete reaches $\ge 40 \text{ MPa}$ (`y_class`). Class balance: ~64% negative, ~36% positive (stratified split).
+* **KNN Mechanics:** Swept $K \in \{1, 3, 5, 7, 15, 25, 51, 101\}$. Peak test accuracy occurs around $K = 7$ ($\approx 83.58\%$). Scaling (`StandardScaler`) is critical due to different feature units. Stability across 5 random splits showed a spread of $\approx 6.47\%$.
+* **Decision Tree Mechanics:** Swept `max_depth`. Unrestricted trees overfit (Train accuracy $99.75\%$, Test accuracy $88.06\%$ with 80 leaves). A depth of 3–4 offers optimal interpretability.
+  * **Root Split Physics:** The tree splits first on `age <= 42.00`, which aligns perfectly with concrete curing kinetics.
+
+#### A7. The Metrics That Matter & Threshold Tuning
+* **Saved Results:** Detailed metrics (TP, FP, FN, TN, Accuracy, Precision, Recall, F1-Score) are saved in `results/A_metrics.csv`.
+* **Engineering Risk Analysis:** 
+  * **False Positive (FP)** is the most dangerous error on a construction site: predicting weak concrete ($\ge 40 \text{ MPa}$) as strong, leading to structural collapse.
+  * **Precision** controls this risk by minimizing false alarms.
+* **Threshold Tuning:** Raising the decision threshold (e.g., to $0.7$ or $0.9$) increases Precision (up to $\sim 90\%$) at the cost of dropping Recall, meaning more good batches are discarded for safety.
+
+#### A8. Feature Importance
+* **Comparison:** Raw coefficients, standardized coefficients, tree importances, and permutation importances consistently highlight **age**, **cement**, and **superplasticizer** as the most influential factors.
+* **Causation vs. Correlation:** High feature importance indicates strong statistical correlation in observational data, but does not guarantee that artificially altering an ingredient will yield a direct causal strength change (recalling PW3 principles).
+
+#### Bonus: Physics-Informed Features
+* Replacing `age` with $\log(\text{age})$ (reflecting logarithmic hydration slowdown) and `water` with the water-to-binder ratio ($w/b = \text{water} / (\text{cement} + \text{slag} + \text{ash})$) via Abrams' law:
+  * **Number of features ($p$):** 8
+  * **Test $R^2$:** **$0.8064$**
+* **Conclusion:** Domain knowledge embedded directly into linear models achieves high performance ($R^2 \approx 0.81$) without inflating model complexity ($p=8$), outperforming blind black-box flexibility.
