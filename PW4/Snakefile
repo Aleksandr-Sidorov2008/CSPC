@@ -1,0 +1,27 @@
+rule all:
+    input:
+        "results/A_metrics.csv",
+        "results/B_agreement.csv"
+
+rule fetch:
+    output:
+        "data/concrete.csv"
+    shell:
+        "python PW4/fetch_concrete.py"
+
+rule session_a:
+    input:
+        "data/concrete.csv",
+        "PW4/sessionA.py"
+    output:
+        "results/A_metrics.csv"
+    shell:
+        "python PW4/sessionA.py"
+
+rule session_b:
+    input:
+        "PW4/sessionB.py"
+    output:
+        "results/B_agreement.csv"
+    shell:
+        "python PW4/sessionB.py"

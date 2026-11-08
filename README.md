@@ -193,7 +193,7 @@ This repository contains the implementation and analysis for Practical Work 4, f
 
 ---
 
-### Part A: Summary of Findings & Results
+### Part A: Concrete strength (supervised learning)
 
 #### A1–A4. Data Cleaning & Linear Regression
 * **Dataset Size:** 1,005 instances after removing duplicates (out of 1,030 original rows).
@@ -234,3 +234,79 @@ This repository contains the implementation and analysis for Practical Work 4, f
   * **Number of features ($p$):** 8
   * **Test $R^2$:** **$0.8064$**
 * **Conclusion:** Domain knowledge embedded directly into linear models achieves high performance ($R^2 \approx 0.81$) without inflating model complexity ($p=8$), outperforming blind black-box flexibility.
+
+### Part B: Wine chemistry (unsupervised learning)
+#### 1. Overview & Objectives
+Session B explores unsupervised machine learning techniques, specifically Principal Component Analysis (PCA) and K-Means clustering, applied to the Wine dataset. The goal is to uncover hidden chemical structures, evaluate the necessity of feature scaling, and compare unsupervised cluster assignments against true grape varieties (`cultivar`).
+
+---
+
+#### 2. PCA: Raw vs. Scaled Data (B2 & B3)
+
+* **Raw Data PCA (B2):** 
+  * Running PCA without scaling results in **PC1 capturing 99.81% of the variance**[cite: 7]. 
+  * **Dominant Feature:** `proline` completely dominates PC1 (loading $\approx 0.9998$)[cite: 7] because its raw numerical range (up to 1680) is orders of magnitude larger than other chemical measurements. 
+  * **Conclusion:** Unscaled PCA fails to capture true variance, acting merely as a filter for high-magnitude features.
+* **Scaled Data PCA (B3):**
+  * Using `StandardScaler` equalizes feature variances. 
+  * **Variance Distribution:** PC1 accounts for **36.20%**, PC2 for **19.21%**, and the PC1–PC2 plane captures **55.41%** of the total variance. 
+  * **Cumulative Variance:** Reaching the 90% variance threshold requires **8 principal components** (92.02%)[cite: 3].
+
+##### Scree Plot & Loadings Analysis (B3)
+* **PC1 Loadings:** Heavily influenced by antioxidant and phenolic components (`flavanoids`, `total_phenols`, `od280/od315_of_diluted_wines`), separating wines based on their phenolic richness[cite: 3].
+* **PC2 Loadings:** Dominated by physical/color properties (`color_intensity`, `alcohol`, `proline`, `ash`)[cite: 3].
+* **Visual Insight:** Projecting wines onto the PC1–PC2 plane reveals **3 distinct visual clusters** even before introducing true labels[cite: 3].
+
+---
+
+#### 3. K-Means Clustering & The Elbow Method (B4)
+
+* **Initialization Effect (`n_init=1` vs `n_init=10`):** Varying `random_state` with `n_init=1` yields slight fluctuations in inertia ($\approx 1277.93$ to $1282.46$)[cite: 8], proving that K-Means can get trapped in local minima. Setting `n_init=10` runs the algorithm 10 times with different random seeds and selects the optimal global minimum.
+* **Elbow Method ($k=1$ to $10$):**
+  * Inertia decreases monotonically, but picking the lowest inertia ($k=178$) overfits by isolating every point.
+  * The **"elbow" point occurs clearly at $k = 3$**, after which the slope flattens significantly. This matches the true number of wine cultivars.
+
+---
+
+#### 4. Cluster Interpretation in Real Units (B5)
+
+Mapping cluster centers back to original physical units via `scaler.inverse_transform` yields the following profiles ($k=3$):
+
+* **Cluster 0 (65 wines):** Characterized by moderate alcohol (~12.25%) and lower proline (~510.17) levels[cite: 7].
+* **Cluster 1 (51 wines):** Defined by highest malic acid (~3.31), maximum color intensity (~7.23), and very low flavanoids (~0.82)[cite: 7].
+* **Cluster 2 (62 wines):** Distinguished by maximum proline (~1100.23), high flavanoids (~3.00), and elevated alcohol (~13.68%)[cite: 7].
+
+---
+
+#### 5. The Reveal: Cultivar Agreement (B6)
+
+Using `pd.crosstab` to compare unsupervised cluster labels against true cultivars yields the following **Agreement Scores** (saved to `results/B_agreement.csv`)[cite: 9]:
+
+| Method | Agreement Score |
+| :--- | :--- |
+| **Scaled Data (All Features)** | **0.9663 (96.63%)**[cite: 9] |
+| **PC1–PC2 Plane Only** | **0.9663 (96.63%)**[cite: 9] |
+| **Raw Data (Unscaled)** | **0.7022 (70.22%)**[cite: 9] |
+
+**Chemical Takeaway:** The near-perfect agreement ($>96\%$) achieved by blind unsupervised clustering on scaled features and PC1–PC2 plane proves that the three grape varieties possess **fundamentally distinct, well-separated chemical profiles**[cite: 9]. Raw data fails because it overweights large numerical scales (like proline).
+
+---
+
+#### 6. Pipeline Automation with Snakemake (B7)
+
+The workflow is fully automated via `PW4/Snakefile` containing rules: `all`, `fetch`, `session_a`, and `session_b`[cite: 10].
+
+* **Fresh Run (`rm -rf data results && snakemake --cores 1`):** Executes the DAG successfully from scratch[cite: 10].
+* **Immediate Re-run:** Reports `Nothing to be done` due to valid, up-to-date output file timestamps[cite: 10].
+* **Modifying `sessionA.py`:** Only rule `session_a` re-runs. `fetch` is skipped because `concrete.csv` exists and its script is unchanged; `session_b` is skipped because its source file wasn't modified[cite: 10].
+
+---
+
+#### 7. Bonus: Supervised Classification vs. Unsupervised Clustering
+
+* **Supervised Test Accuracy (Train/Test Split 75/25, stratified):**
+  * `StandardScaler + KNeighborsClassifier(5)`: **93.33%**
+  * `StandardScaler + PCA(2) + KNeighborsClassifier(5)`: **93.33%**
+* **Why is the comparison with unsupervised agreement not completely fair?**
+  * **Supervised learning** trains on explicit class labels (`y_train`) and generalizes to an unseen test set (`X_test`), representing true predictive modeling.
+  * **Unsupervised clustering (K-Means)** processes the entire dataset without labels, assigning cluster IDs geometrically, while agreement is calculated post-hoc against true labels[cite: 9]. It discovers natural data geometry rather than performing predictive classification.
