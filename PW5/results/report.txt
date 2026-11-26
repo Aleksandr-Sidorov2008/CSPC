@@ -1,0 +1,21 @@
+=== SEISMOLOGICAL OBSERVATORY EVENT REPORT ===
+
+Record: seismogram_A.csv
+  - P-wave arrival (t_P):   108.420 s
+  - S-wave arrival (t_S):   144.080 s
+  - Epicentral distance R:  306.13 km
+  - Origin time (t_0):      59.045 s
+  - Peak Ground Velocity:   1.5105 cm/s
+  - Estimated Magnitude M:  6.66
+
+Record: seismogram_B.csv
+  - P-wave arrival (t_P):   84.250 s
+  - S-wave arrival (t_S):   102.430 s
+  - Epicentral distance R:  156.07 km
+  - Origin time (t_0):      59.078 s
+  - Peak Ground Velocity:   0.5711 cm/s
+  - Estimated Magnitude M:  5.36
+
+--- COMPARISON SUMMARY ---
+Closer earthquake:   seismogram_B.csv (R = 156.07 km)
+Stronger earthquake: seismogram_A.csv (M = 6.66)

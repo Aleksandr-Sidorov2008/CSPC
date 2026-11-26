@@ -1,0 +1,22 @@
+rule all:
+    input:
+        "results/report.txt"
+
+rule analyse:
+    input:
+        script="analyse.py",
+        data_a="data/seismogram_A.csv",
+        data_b="data/seismogram_B.csv"
+    output:
+        "results/events.csv"
+    shell:
+        "python {input.script}"
+
+rule report:
+    input:
+        script="report.py",
+        events="results/events.csv"
+    output:
+        "results/report.txt"
+    shell:
+        "python {input.script}"

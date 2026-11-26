@@ -1,0 +1,3 @@
+file,t_P_s,t_S_s,t_H_peak_s,R_km,origin_time_s,PGV_cms,M
+seismogram_A.csv,108.42,144.08,152.03,306.13,59.045,1.5105,6.66
+seismogram_B.csv,84.25,102.43,104.96,156.07,59.078,0.5711,5.36
